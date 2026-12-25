@@ -1,0 +1,11 @@
+# Cấu hình trình soạn thảo cá nhân & file hệ thống
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Biến môi trường và khóa bảo mật (nếu có)
+.env
+.env.*
+*.key
+*.pem
+*service-account*.json

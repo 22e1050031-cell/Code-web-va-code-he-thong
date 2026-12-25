@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống giám sát và cảnh báo lũ</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="dashboard" id="dashboardApp">
+
+    <!-- Header: logo, thanh điều hướng và trạng thái hệ thống -->
+    <header class="app-header" id="appHeader">
+
+        <!-- Thông tin đơn vị -->
+        <div class="header-brand" id="headerBrand">
+            <div class="header-logo" id="headerLogo">
+                <img id="logoImage" src="images/Logo.png" alt="Logo Đại học Huế">
+            </div>
+            <div class="header-org-info" id="headerOrgInfo">
+                <h2 id="orgName">ĐẠI HỌC HUẾ</h2>
+                <p id="orgUnit">TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ</p>
+            </div>
+        </div>
+
+        <!-- Thanh điều hướng: Trang chủ và các trạm đo -->
+        <nav class="main-nav" id="mainNav" aria-label="Điều hướng chính">
+            <div class="nav-list" id="navList" role="group" aria-label="Danh sách trang">
+
+                <button type="button"
+                        class="nav-item is-active"
+                        id="navItem-home"
+                        data-view-id="home"
+                        aria-pressed="true">
+                    <span class="nav-item-icon icon" aria-hidden="true">🏠</span>
+                    <span class="nav-item-name">Trang chủ</span>
+                </button>
+
+                <button type="button"
+                        class="nav-item nav-item--station"
+                        id="navItem-station-1"
+                        data-view-id="station-1"
+                        aria-pressed="false">
+                    <span class="nav-item-icon icon" aria-hidden="true">📍</span>
+                    <span class="nav-item-name" data-field="deviceName">Trạm 1</span>
+                </button>
+
+                <button type="button"
+                        class="nav-item nav-item--station"
+                        id="navItem-station-2"
+                        data-view-id="station-2"
+                        aria-pressed="false">
+                    <span class="nav-item-icon icon" aria-hidden="true">📍</span>
+                    <span class="nav-item-name" data-field="deviceName">Trạm 2</span>
+                </button>
+
+                <button type="button"
+                        class="nav-item nav-item--station"
+                        id="navItem-station-3"
+                        data-view-id="station-3"
+                        aria-pressed="false">
+                    <span class="nav-item-icon icon" aria-hidden="true">📍</span>
+                    <span class="nav-item-name" data-field="deviceName">Trạm 3</span>
+                </button>
+
+            </div>
+
+            <!-- Template tạo nút điều hướng cho trạm mới -->
+            <template id="navStationTemplate">
+                <button type="button" class="nav-item nav-item--station" data-view-id="" aria-pressed="false">
+                    <span class="nav-item-icon icon" aria-hidden="true">📍</span>
+                    <span class="nav-item-name" data-field="deviceName">Trạm</span>
+                </button>
+            </template>
+        </nav>
+
+        <!-- Trạng thái kết nối và thời gian cập nhật -->
+        <div class="header-status" id="headerStatus">
+            <div class="system-health" id="systemHealth">
+                <span class="status-dot is-online" id="systemHealthDot" aria-hidden="true"></span>
+                <span class="system-health-text" id="systemHealthText">Hệ thống hoạt động tốt</span>
+                <span class="icon icon-wifi" id="wifiIcon" aria-hidden="true">📶</span>
+            </div>
+            <div class="last-update" id="lastUpdateWrapper">
+                <span class="icon icon-clock" aria-hidden="true">🕒</span>
+                <span class="last-update-label">Cập nhật lần cuối:</span>
+                <span class="last-update-value" id="lastUpdate">--:--:-- --/--/----</span>
+            </div>
+            <div class="header-auth" id="headerAuth">
+                <span class="auth-badge" id="authBadge">👁️ Chế độ chỉ xem</span>
+                <button type="button" class="btn btn-outline auth-btn" id="authLoginBtn">
+                    🔐 Đăng nhập quản trị
+                </button>
+                <button type="button" class="btn btn-outline auth-btn" id="authLogoutBtn" hidden>
+                    Đăng xuất
+                </button>
+            </div>
+        </div>
+
+    </header>
+
+    <hr class="header-divider" id="headerDivider">
+
+    <main class="dashboard-main" id="dashboardMain">
+
+        <!-- Trang chủ: tổng quan toàn hệ thống -->
+        <section class="view" id="view-home" data-view-id="home">
+
+            <section class="page-title" id="pageTitleHome">
+                <h1><span class="icon icon-wave" aria-hidden="true">🌊</span> TỔNG QUAN HỆ THỐNG GIÁM SÁT VÀ CẢNH BÁO LŨ</h1>
+                <p class="page-subtitle">Hệ thống giám sát mực nước đa trạm thời gian thực</p>
+            </section>
+
+            <!-- Thẻ thống kê tổng quan -->
+            <div class="overview-cards" id="overviewCards">
+                <article class="overview-card overview-card--total" id="cardTotalStations">
+                    <span class="overview-card-icon icon" aria-hidden="true">📡</span>
+                    <div class="overview-card-body">
+                        <h3 class="overview-card-title">TỔNG SỐ TRẠM</h3>
+                        <p class="overview-card-value" id="totalStationsValue">3</p>
+                        <p class="overview-card-note">Trạm đang được giám sát</p>
+                    </div>
+                </article>
+
+                <article class="overview-card overview-card--online" id="cardOnlineStations">
+                    <span class="overview-card-icon icon" aria-hidden="true">📶</span>
+                    <div class="overview-card-body">
+                        <h3 class="overview-card-title">TRẠM HOẠT ĐỘNG</h3>
+                        <p class="overview-card-value" id="onlineStationsValue">0</p>
+                        <p class="overview-card-note">Đang kết nối và gửi dữ liệu</p>
+                    </div>
+                </article>
+
+                <article class="overview-card overview-card--offline" id="cardOfflineStations">
+                    <span class="overview-card-icon icon" aria-hidden="true">📵</span>
+                    <div class="overview-card-body">
+                        <h3 class="overview-card-title">TRẠM MẤT KẾT NỐI</h3>
+                        <p class="overview-card-value" id="offlineStationsValue">0</p>
+                        <p class="overview-card-note">Không có dữ liệu mới</p>
+                    </div>
+                </article>
+
+                <article class="overview-card overview-card--alert" id="cardAlertStations">
+                    <span class="overview-card-icon icon" aria-hidden="true">⚠️</span>
+                    <div class="overview-card-body">
+                        <h3 class="overview-card-title">TRẠM ĐANG CẢNH BÁO</h3>
+                        <p class="overview-card-value" id="alertStationsValue">0</p>
+                        <p class="overview-card-note">Mực nước vượt ngưỡng</p>
+                    </div>
+                </article>
+            </div>
+
+            <div class="home-panels-row" id="homePanelsRow">
+
+                <section class="flow-speed-panel" id="flowSpeedPanel">
+                    <h3 class="panel-title">
+                        <span class="icon" aria-hidden="true">🌊</span>
+                        ƯỚC TÍNH TỐC ĐỘ TRUYỀN LŨ GIỮA CÁC TRẠM
+                    </h3>
+
+                    <div class="flow-speed-controls" id="flowSpeedControls">
+                        <div class="flow-speed-control-item">
+                            <span class="flow-speed-control-label">Khoảng cách giữa các trạm (km):</span>
+                            <span class="flow-distance-readonly" id="flowDistanceReadonly"></span>
+                            <button type="button" id="editDistancesBtn" class="btn btn-set btn-outline" hidden>
+                                <span class="icon" aria-hidden="true">✏️</span> Chỉnh sửa khoảng cách
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Form chỉnh khoảng cách giữa các trạm -->
+                    <div class="distance-editor" id="distanceEditor" hidden>
+                        <div class="distance-editor-row">
+                            <label for="distanceInput-1-2">Trạm 1 → Trạm 2 (km):</label>
+                            <input type="text" inputmode="decimal" id="distanceInput-1-2" class="metric-input" value="5,0" aria-label="Khoảng cách Trạm 1 đến Trạm 2">
+                        </div>
+                        <div class="distance-editor-row">
+                            <label for="distanceInput-2-3">Trạm 2 → Trạm 3 (km):</label>
+                            <input type="text" inputmode="decimal" id="distanceInput-2-3" class="metric-input" value="7,0" aria-label="Khoảng cách Trạm 2 đến Trạm 3">
+                        </div>
+                        <button type="button" id="saveDistancesBtn" class="btn btn-set">
+                            <span class="icon" aria-hidden="true">💾</span> Lưu khoảng cách
+                        </button>
+                    </div>
+
+                    <div class="flow-pair-tabs" id="flowPairTabs" role="group" aria-label="Chọn cặp trạm phân tích">
+                        <button type="button" class="flow-pair-tab is-active" data-pair="1-2" aria-pressed="true">Trạm 1 → Trạm 2</button>
+                        <button type="button" class="flow-pair-tab" data-pair="2-3" aria-pressed="false">Trạm 2 → Trạm 3</button>
+                        <button type="button" class="flow-pair-tab" data-pair="1-3" aria-pressed="false">Trạm 1 → Trạm 3</button>
+                    </div>
+
+                    <!-- Nút tính tốc độ theo đợt lũ gần nhất -->
+                    <button type="button" id="computeFlowSpeedBtn" class="btn btn-set flow-compute-btn">
+                        <span class="icon" aria-hidden="true">🧮</span> Tính tốc độ truyền lũ
+                    </button>
+
+                    <div class="flow-result" id="flowResult">
+                        <!-- Kết quả ước tính do JS hiển thị -->
+                    </div>
+                </section>
+
+                <section class="chart-panel" id="homeChartPanel">
+                    <div class="chart-panel-header">
+                        <h3 class="chart-panel-title">
+                            <span class="icon" aria-hidden="true">📈</span>
+                            Biểu đồ xu hướng mức nước dâng các trạm
+                        </h3>
+                            <button type="button" class="btn btn-outline chart-zoom-mode-btn" id="homeChartZoomModeBtn"
+                                    aria-pressed="false"
+                                    title="Bật: kéo chuột để chọn vùng cần phóng to (giữ Shift + kéo để di chuyển). Tắt: kéo chuột để di chuyển. Con lăn chuột luôn dùng để phóng to/thu nhỏ.">
+                                🔍 Chọn vùng
+                            </button>
+                            <button type="button" class="btn btn-outline" id="homeChartZoomResetBtn" title="Hiển thị toàn bộ biểu đồ">
+                                ↺ Toàn bộ
+                            </button>
+                            <button type="button" class="btn btn-outline" id="homeChartClearHistoryBtn"
+                                    title="Chỉ ẩn các điểm hiện có khỏi biểu đồ tổng quan (trên trình duyệt này). Không xóa dữ liệu Firebase hay Google Sheets; tải lại trang sẽ hiện lại.">
+                                Ẩn lịch sử
+                            </button>
+                        <button type="button" class="btn btn-outline btn-export-csv" id="exportCsvAllBtn">
+                            <span class="icon" aria-hidden="true">⬇️</span> Xuất CSV (tất cả trạm)
+                        </button>
+                    </div>
+
+                    <div class="chart-range-tabs" id="homeChartRangeTabs" role="group" aria-label="Khoảng thời gian biểu đồ">
+                        <button type="button" class="range-tab is-active" data-range="6h" aria-pressed="true">6 giờ</button>
+                        <button type="button" class="range-tab" data-range="12h" aria-pressed="false">12 giờ</button>
+                        <button type="button" class="range-tab" data-range="24h" aria-pressed="false">24 giờ</button>
+                        <button type="button" class="range-tab" data-range="7d" aria-pressed="false">7 ngày</button>
+                    </div>
+
+                    <div class="chart-canvas-wrapper" id="homeChartCanvasWrapper">
+                        <canvas id="homeWaterChart" role="img" aria-label="Biểu đồ mức nước dâng các trạm theo thời gian"></canvas>
+                        <p class="chart-empty-note" id="homeChartEmptyNote" hidden>Chưa đủ dữ liệu lịch sử cho khoảng thời gian này.</p>
+                    </div>
+                </section>
+
+            </div>
+
+            <section class="station-status-panel" id="stationStatusPanel">
+                <h3 class="panel-title">
+                    <span class="icon" aria-hidden="true">📋</span>
+                    TRẠNG THÁI CÁC TRẠM
+                </h3>
+
+                <div class="station-status-table-wrapper">
+                    <table class="station-status-table" id="stationStatusTable">
+                        <thead>
+                            <tr>
+                                <th>Trạm</th>
+                                <th>Khoảng cách đến mực nước</th>
+                                <th>Mức dâng so với tham chiếu</th>
+                                <th>Trạng thái</th>
+                                <th>Kết nối</th>
+                                <th>Cập nhật cuối</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="stationStatusTableBody">
+                            <!-- Danh sách trạm do JS render -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="recent-alerts-panel" id="recentAlertsPanel">
+                <h3 class="panel-title">
+                    <span class="icon" aria-hidden="true">🔔</span>
+                    CẢNH BÁO GẦN ĐÂY
+                </h3>
+
+                <ul class="recent-alerts-list" id="recentAlertsList">
+                    <li class="recent-alerts-empty" id="recentAlertsEmpty">Chưa có cảnh báo nào được ghi nhận.</li>
+                </ul>
+            </section>
+
+        </section>
+
+        <!-- Template trang chi tiết cho từng trạm (JS clone theo data-station-id) -->
+        <template id="stationViewTemplate">
+            <section class="view view--station" data-view-id="">
+
+                <section class="page-title">
+                    <h1><span class="icon icon-wave" aria-hidden="true">🌊</span> GIÁM SÁT VÀ CẢNH BÁO LŨ - <span data-field="stationLabel">Trạm</span></h1>
+                </section>
+
+                <!-- Thông tin tóm tắt của trạm -->
+                <section class="station-meta">
+                    <div class="station-meta-item">
+                        <span class="station-meta-label">Trạm:</span>
+                        <span class="station-meta-value" data-field="deviceName">--</span>
+                    </div>
+                    <div class="station-meta-item">
+                        <span class="station-meta-label">Mã thiết bị:</span>
+                        <span class="station-meta-value" data-field="deviceId">--</span>
+                    </div>
+                    <div class="station-meta-item">
+                        <span class="station-meta-label">Trạng thái kết nối:</span>
+                        <span class="station-meta-value" data-field="connectionStatus">--</span>
+                    </div>
+                </section>
+
+                <div class="metric-cards">
+
+                    <article class="metric-card metric-card--current-level">
+                        <h3 class="metric-card-title">
+                            <span class="icon" aria-hidden="true">💧</span>
+                            KHOẢNG CÁCH ĐẾN MỰC NƯỚC (<span class="station-label" data-field="stationLabel">Trạm</span>)
+                        </h3>
+
+                        <div class="water-level">
+                            <span class="water-level-value" data-field="waterLevel">--</span>
+                            <span class="water-level-unit" data-field="waterLevelUnit">m</span>
+                        </div>
+
+                        <!-- Ghi chú khi cảm biến ngoài tầm đo -->
+                        <p class="water-level-note" data-field="waterLevelNote" hidden></p>
+
+                        <div class="metric-delta" data-field="waterLevelDelta">
+                            <span class="metric-delta-icon" data-field="waterLevelDeltaIcon" aria-hidden="true">→</span>
+                            <span class="metric-delta-text">So với mực nước tham chiếu: <span data-field="waterLevelDeltaValue">--</span></span>
+                        </div>
+
+                        <!-- Đặt lại dữ liệu đầu vào cho phần dự đoán xu hướng -->
+                        <div class="prediction-reset">
+                            <button type="button" class="btn btn-outline prediction-reset-btn" data-field="predictionResetBtn">
+                                <span class="icon" aria-hidden="true">🔄</span> Làm lại dự đoán
+                            </button>
+                            <p class="prediction-reset-status" data-field="predictionResetStatus" aria-live="polite" hidden></p>
+                        </div>
+                    </article>
+
+                    <article class="metric-card metric-card--initial-level">
+                        <h3 class="metric-card-title">
+                            <span class="icon" aria-hidden="true">🚩</span>
+                            MỰC NƯỚC THAM CHIẾU (<span class="station-label" data-field="stationLabel">Trạm</span>)
+                        </h3>
+
+                        <div class="metric-input-row">
+                            <input type="text"
+                                   inputmode="decimal"
+                                   class="metric-input"
+                                   data-field="initialLevelInput"
+                                   value="2,00"
+                                   aria-label="Mực nước tham chiếu">
+                            <span class="metric-unit">m</span>
+                            <button type="button" data-field="initialLevelSetBtn" class="btn btn-set">
+                                <span class="icon" aria-hidden="true">💾</span> SET
+                            </button>
+                        </div>
+
+                        <p class="metric-note">
+                            Mốc 0 m của biểu đồ mức dâng, cũng là khoảng cách từ cảm biến đến mặt nước khi mực dâng bằng 0.
+                            Giá trị này được lưu riêng cho từng trạm.
+                        </p>
+                    </article>
+
+                    <article class="metric-card metric-card--system-status status-card is-normal" data-field="cardSystemStatus">
+                        <h3 class="metric-card-title">
+                            <span class="icon" aria-hidden="true">📢</span>
+                            TÌNH TRẠNG HỆ THỐNG (<span class="station-label" data-field="stationLabel">Trạm</span>)
+                        </h3>
+
+                        <div class="alert-status" aria-live="polite">
+                            <span class="alert-label visually-hidden">Trạng thái</span>
+                            <span class="status-dot status-dot--lg is-normal" data-field="systemStatusDot" aria-hidden="true"></span>
+                            <span class="status-text is-normal" data-field="systemStatus">--</span>
+                        </div>
+
+                        <p class="status-description" data-field="statusDescription">--</p>
+                    </article>
+
+                    <article class="metric-card metric-card--prediction">
+                        <h3 class="metric-card-title">
+                            <span class="icon" aria-hidden="true">📈</span>
+                            DỰ ĐOÁN XU HƯỚNG MỰC NƯỚC
+                        </h3>
+
+                        <div class="prediction-select-row">
+                            <label class="prediction-select-label">Dự đoán trong:</label>
+                            <select class="prediction-select" data-field="predictionRange">
+                                <option value="30" selected>30 phút</option>
+                                <option value="60">60 phút</option>
+                                <option value="180">3 giờ</option>
+                            </select>
+                        </div>
+
+                        <div class="prediction-trend" data-field="predictionTrend">
+                            <span class="prediction-trend-icon" data-field="predictionTrendIcon" aria-hidden="true">→</span>
+                            <span class="prediction-trend-text" data-field="predictionTrendText">--</span>
+                        </div>
+
+                        <p class="prediction-detail">Mức thay đổi dự kiến: <span data-field="predictionDelta">--</span></p>
+                        <p class="prediction-detail">Thời gian dự đoán: <span data-field="predictionTime">--</span></p>
+                    </article>
+
+                </div>
+
+                <div class="lower-panels">
+
+                    <section class="chart-panel">
+                        <div class="chart-panel-header">
+                            <h3 class="chart-panel-title">
+                                <span class="icon" aria-hidden="true">📈</span>
+                                Biểu đồ mức nước dâng (<span class="station-label" data-field="stationLabel">Trạm</span>)
+                            </h3>
+                            <button type="button" class="btn btn-outline chart-zoom-mode-btn" data-field="zoomModeBtn"
+                                    aria-pressed="false"
+                                    title="Bật: kéo chuột để chọn vùng cần phóng to (giữ Shift + kéo để di chuyển). Tắt: kéo chuột để di chuyển. Con lăn chuột luôn dùng để phóng to/thu nhỏ.">
+                                🔍 Chọn vùng
+                            </button>
+                            <button type="button" class="btn btn-outline" data-field="zoomResetBtn" title="Hiển thị toàn bộ biểu đồ">
+                                ↺ Toàn bộ
+                            </button>
+                            <button type="button" class="btn btn-outline" data-field="clearHistoryBtn"
+                                    title="Chỉ ẩn các điểm hiện có khỏi biểu đồ và phần dự đoán của trạm này (trên trình duyệt này). Không xóa dữ liệu Firebase hay Google Sheets; tải lại trang sẽ hiện lại.">
+                                Ẩn lịch sử
+                            </button>
+                            <button type="button" class="btn btn-outline btn-export-csv" data-field="exportCsvBtn">
+                                <span class="icon" aria-hidden="true">⬇️</span> Xuất CSV
+                            </button>
+                        </div>
+
+                        <div class="chart-range-tabs" data-field="chartRangeTabs" role="group" aria-label="Khoảng thời gian biểu đồ">
+                            <button type="button" class="range-tab is-active" data-range="6h" aria-pressed="true">6 giờ</button>
+                            <button type="button" class="range-tab" data-range="12h" aria-pressed="false">12 giờ</button>
+                            <button type="button" class="range-tab" data-range="24h" aria-pressed="false">24 giờ</button>
+                            <button type="button" class="range-tab" data-range="7d" aria-pressed="false">7 ngày</button>
+                        </div>
+
+                        <div class="chart-canvas-wrapper" data-field="chartCanvasWrapper">
+                            <canvas data-field="waterChart" role="img" aria-label="Biểu đồ mức nước dâng theo thời gian"></canvas>
+                            <p class="chart-empty-note" data-field="chartEmptyNote" hidden>Chưa đủ dữ liệu lịch sử cho khoảng thời gian này.</p>
+                        </div>
+                    </section>
+
+                    <section class="alert-settings-panel">
+                        <h3 class="alert-settings-title">
+                            <span class="icon" aria-hidden="true">🛡️</span>
+                            CÀI ĐẶT NGƯỠNG CẢNH BÁO (Theo mực nước dâng lên)
+                        </h3>
+
+                        <div class="alert-level-row" data-field="alertLevelRow1" data-level="1">
+                            <span class="alert-level-icon icon" aria-hidden="true">⚠️</span>
+                            <span class="alert-level-label">Cảnh báo mức 1</span>
+                            <input type="text" inputmode="decimal" class="alert-level-input" data-field="alertLevel1Input"
+                                   value="0,60" aria-label="Ngưỡng cảnh báo mức 1">
+                            <span class="alert-level-unit">m</span>
+                            <button type="button" class="btn btn-set" data-field="alertLevel1SetBtn">SET</button>
+                        </div>
+
+                        <div class="alert-level-row" data-field="alertLevelRow2" data-level="2">
+                            <span class="alert-level-icon icon" aria-hidden="true">🚨</span>
+                            <span class="alert-level-label">Cảnh báo mức 2</span>
+                            <input type="text" inputmode="decimal" class="alert-level-input" data-field="alertLevel2Input"
+                                   value="1,00" aria-label="Ngưỡng cảnh báo mức 2">
+                            <span class="alert-level-unit">m</span>
+                            <button type="button" class="btn btn-set" data-field="alertLevel2SetBtn">SET</button>
+                        </div>
+
+                        <div class="alert-level-row" data-field="alertLevelRow3" data-level="3">
+                            <span class="alert-level-icon icon" aria-hidden="true">🆘</span>
+                            <span class="alert-level-label">Cảnh báo mức 3</span>
+                            <input type="text" inputmode="decimal" class="alert-level-input" data-field="alertLevel3Input"
+                                   value="1,40" aria-label="Ngưỡng cảnh báo mức 3">
+                            <span class="alert-level-unit">m</span>
+                            <button type="button" class="btn btn-set" data-field="alertLevel3SetBtn">SET</button>
+                        </div>
+
+                        <p class="metric-note">
+                            Web đổi các mức này thành khoảng cách từ cảm biến đến mặt nước (= mực nước tham chiếu - mức) rồi gửi
+                            xuống ESP32. Điều kiện: mức 1 &lt; mức 2 &lt; mức 3 và khoảng cách ứng với mức 3 không nhỏ hơn 0,40 m.
+                            Cấu hình không hợp lệ không được gửi xuống ESP32.
+                        </p>
+
+                        <!-- Hiển thị cảnh báo khi cấu hình ngưỡng không hợp lệ -->
+                        <p class="metric-note config-warning" data-field="configWarning" role="alert" hidden></p>
+
+                        <!-- Cài đặt chu kỳ đo (lưu lên Firebase Configuration/MeasureIntervalSec) -->
+                        <h3 class="alert-settings-title interval-settings-title">
+                            <span class="icon" aria-hidden="true">⏱️</span>
+                            CHU KỲ ĐO
+                        </h3>
+
+                        <div class="alert-level-row interval-row" data-field="measureIntervalRow">
+                            <span class="alert-level-icon icon" aria-hidden="true">⏱️</span>
+                            <span class="alert-level-label">Đo mỗi</span>
+                            <input type="text" class="alert-level-input" data-field="measureIntervalInput"
+                                   value="5:00" inputmode="numeric" placeholder="m:ss" autocomplete="off"
+                                   aria-label="Chu kỳ đo (phút:giây)">
+                            <span class="alert-level-unit">phút:giây</span>
+                            <button type="button" class="btn btn-set" data-field="measureIntervalSetBtn">SET</button>
+                        </div>
+                        <p class="metric-note" data-field="appliedIntervalNote" aria-live="polite">Chu kỳ gốc: --:--</p>
+                        <p class="metric-note">
+                            Nhập theo dạng phút:giây, từ 1:00 đến 1440:00 (ví dụ 5:00; 2:50 = 170 giây). Mỗi chu kỳ ESP32 đo 15 mẫu,
+                            lấy trung vị, loại các mẫu lệch quá 3 cm rồi lấy trung bình và gửi 1 kết quả. Khi mực nước gần ngưỡng cảnh báo,
+                            ESP32 tự rút ngắn chu kỳ (mức 1: x2/3, mức 2: x1/2, cách ngưỡng mức 3 chưa tới 20 cm hoặc vào vùng mù: 1:00;
+                            không dưới 1:00) và chỉ trở lại chu kỳ dài hơn khi nước hạ thêm hơn 5 cm.
+                            Thay đổi có hiệu lực sau tối đa ~30 giây, không cần nạp lại code; ESP32 đo lại ngay một lần khi nhận cấu hình mới.
+                        </p>
+
+                        <!-- Điều khiển làm mới cuộc gọi cảnh báo và kiểm tra lại còi qua Firebase (chỉ quản trị viên) -->
+                        <div class="alarm-control-group" data-field="alarmControlGroup" hidden>
+                            <h3 class="alert-settings-title interval-settings-title">
+                                <span class="icon" aria-hidden="true">📣</span>
+                                ĐIỀU KHIỂN CẢNH BÁO TẠI TRẠM
+                            </h3>
+
+                            <div class="alert-level-row alarm-control-row">
+                                <span class="alert-level-icon icon" aria-hidden="true">📞</span>
+                                <span class="alert-level-label">Cuộc gọi cảnh báo</span>
+                                <button type="button" class="btn btn-outline" data-field="callRefreshBtn"
+                                        title="Kết thúc đợt gọi hiện tại. Nếu lần đo mới nhất vẫn vượt ngưỡng mức 3, ESP32 gửi lại SMS và gọi ngay; nếu không, đợt mới bắt đầu ở lần vượt ngưỡng kế tiếp. Không tác động tới còi.">
+                                    <span class="icon" aria-hidden="true">🔄</span> Làm mới cảnh báo cuộc gọi
+                                </button>
+                            </div>
+                            <div class="alert-level-row alarm-control-row">
+                                <span class="alert-level-icon icon" aria-hidden="true">🔔</span>
+                                <span class="alert-level-label">Còi báo động</span>
+                                <button type="button" class="btn btn-outline" data-field="buzzerRecheckBtn"
+                                        title="Tắt còi ngay. Ở lần đo kế tiếp, nếu điều kiện cảnh báo vẫn còn thì còi kêu lại 5 phút mới; nếu không thì còi im cho tới đợt cảnh báo mới.">
+                                    <span class="icon" aria-hidden="true">🔄</span> Kiểm tra lại còi
+                                </button>
+                            </div>
+                            <p class="metric-note">
+                                Lệnh được gửi qua Firebase và ESP32 nhận trong tối đa ~30 giây. Web chỉ báo "đã gửi lệnh",
+                                không hiển thị trạng thái cuộc gọi hay còi.
+                            </p>
+                        </div>
+                    </section>
+
+                </div>
+
+            </section>
+        </template>
+
+        <!-- Vùng chứa giao diện chi tiết các trạm (JS render từ template) -->
+        <div id="stationViewsContainer"></div>
+
+    </main>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js"></script>
+<script type="module" src="script.js"></script>
+</body>
+</html>
